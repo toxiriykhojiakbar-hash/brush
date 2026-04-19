@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Cat Brush Game</title>
+
+<style>
+body {
+    margin: 0;
+    background: #222;
+    font-family: Arial;
+    overflow: hidden;
+    color: white;
+}
+
+#game {
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+    cursor: none;
+}
+
+#cat {
+    position: absolute;
+    left: 50%;
+    bottom: 50px;
+    transform: translateX(-50%);
+    height: 450px;
+    user-select: none;
+}
+
+#brush {
+    position: absolute;
+    width: 80px;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+}
+
+#score {
+    position: absolute;
+    top: 10px;
+    left: 15px;
+    font-size: 40px;
+    font-weight: bold;
+}
+
+#warn {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    width: 150px;
+    height: 10px;
+    background: #444;
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+#warnFill {
+    height: 100%;
+    width: 0%;
+    background: red;
+}
+
+#susText {
+    position: absolute;
+    top: 60px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: red;
+    font-size: 20px;
+    opacity: 0;
+}
+
+#screamer {
+    position: fixed;
+    inset: 0;
+    background: black;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 999;
+}
+
+#screamer img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#dead {
+    position: absolute;
+    color: red;
+    font-size: 70px;
+    z-index: 1000;
+}
+
+#win {
+    position: fixed;
+    inset: 0;
+    background: gold;
+    color: black;
+    font-size: 60px;
+    display: none;
+    justify-content: center;
+    align-items: center;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game">
+
+<div id="score">0 / 100</div>
+
+<div id="warn"><div id="warnFill"></div></div>
+
+<div id="susText">Кошка смотрит...</div>
+
+<img id="cat" src="./images/default.webp">
+<img id="brush" src="./images/pngimg.com - comb_PNG127.png">
+
+<div id="screamer">
+    <img src="./images/skrimer.webp">
+    <div id="dead">YOU DIED</div>
+</div>
+
+<div id="win">YOU WIN</div>
+
+</div>
+
+<script>
+
+const game = document.getElementById("game");
+const cat = document.getElementById("cat");
+const brush = document.getElementById("brush");
+
+const scoreText = document.getElementById("score");
+const warnFill = document.getElementById("warnFill");
+const susText = document.getElementById("susText");
+
+const screamer = document.getElementById("screamer");
+const win = document.getElementById("win");
+
+const IMG = {
+    idle: "./images/default.webp",
+    sus: "./images/starelook.webp"
+};
+
+let mouseDown = false;
+let lastX = 0, lastY = 0;
+let dist = 0;
+
+let score = 0;
+let suspicion = 0;
+let suspicious = false;
+let gameOver = false;
+
+const TARGET = 100;
+const SENS = 35;
+
+// мышь
+game.addEventListener("mousemove", (e) => {
+    const rect = game.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    brush.style.left = x + "px";
+    brush.style.top = y + "px";
+
+    if (!mouseDown || gameOver) return;
+
+    let dx = x - lastX;
+    let dy = y - lastY;
+    dist += Math.sqrt(dx*dx + dy*dy);
+
+    lastX = x;
+    lastY = y;
+
+    // подозрение активно
+    if (suspicious) {
+        suspicion += 1.5;
+        warnFill.style.width = suspicion + "%";
+
+        if (suspicion >= 100) {
+            die();
+            return;
+        }
+    }
+
+    // очки
+    if (dist > SENS) {
+        dist = 0;
+
+        if (!suspicious) {
+            score++;
+            scoreText.innerText = score + " / " + TARGET;
+
+            if (score >= TARGET) winGame();
+        }
+    }
+});
+
+// зажатие
+game.addEventListener("mousedown", (e) => {
+    mouseDown = true;
+    const rect = game.getBoundingClientRect();
+    lastX = e.clientX - rect.left;
+    lastY = e.clientY - rect.top;
+    dist = 0;
+});
+
+// отпуск
+window.addEventListener("mouseup", () => {
+    mouseDown = false;
+});
+
+// рандом подозрение
+function loopSuspicion() {
+    if (gameOver) return;
+
+    setTimeout(() => {
+        if (!gameOver) {
+            suspicious = true;
+            cat.src = IMG.sus;
+            susText.style.opacity = 1;
+            suspicion = 0;
+
+            setTimeout(() => {
+                suspicious = false;
+                cat.src = IMG.idle;
+                susText.style.opacity = 0;
+            }, 2500);
+        }
+
+        loopSuspicion();
+
+    }, 3000 + Math.random() * 5000);
+}
+
+loopSuspicion();
+
+// смерть
+function die() {
+    gameOver = true;
+    screamer.style.display = "flex";
+}
+
+// победа
+function winGame() {
+    gameOver = true;
+    win.style.display = "flex";
+}
+
+</script>
+
+</body>
+</html>
